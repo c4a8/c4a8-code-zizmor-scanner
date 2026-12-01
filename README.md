@@ -10,6 +10,7 @@ A self-contained GitHub Actions security scanning workflow for c4a8 repositories
 | [release.yml](.github/workflows/release.yml) | Delegates version generation, tagging, and GitHub release creation to a pinned semantic-version action. |
 | [test_zizmor_fallback.py](tests/test_zizmor_fallback.py) | Regression tests for the embedded scan wrapper and report generation. |
 | [dependabot.yml](.github/dependabot.yml) | Weekly GitHub Actions dependency updates, with a seven-day cooldown and grouped minor/patch updates. |
+| [update-zizmor](.claude/skills/update-zizmor/SKILL.md) | Claude Code command `/update-zizmor [version]` that bumps the pinned zizmor release and opens a pull request. |
 
 ## Using the scanner
 
@@ -115,5 +116,14 @@ python3 -m venv /tmp/zizmor-scanner-tests
 The tests exercise Python extracted directly from the workflow and mock scanner responses. They validate fallback and report behavior without performing a live zizmor scan or creating GitHub comments or releases. Neither workflow currently runs this suite automatically.
 
 When updating zizmor or PyYAML, review the new release and update the version and approved wheel hashes together in the scanner workflow. Hashes must remain embedded in the source; they are not fetched during a workflow run. Keep the hashes compatible with the runner's Linux x86_64 environment and Python version.
+
+In Claude Code, `/update-zizmor [version]` performs a zizmor update end to end; without a version it picks the latest release on PyPI. It:
+
+- verifies the wheel hash against PyPI and a local download,
+- compares the zizmor sources for changes that affect the wrapper,
+- runs the tests and a local end-to-end scan,
+- opens a pull request.
+
+Releases less than seven days old produce a warning and an alert on the pull request. The steps run on the helper script [zizmor_update.py](.claude/skills/update-zizmor/scripts/zizmor_update.py), which can also be used directly; `python3 .claude/skills/update-zizmor/scripts/zizmor_update.py --help` lists its subcommands.
 
 Dependabot maintains GitHub Actions references. The Python package pins and hashes inside the shell script require separate maintenance. Keep action references pinned to full commit SHAs when updating either workflow.
